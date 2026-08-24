@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Smart Resume Screener - AI Talent Acquisition Dashboard</title>
+  <!-- Google Fonts & FontAwesome Icons -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <div class="app-container">
+    <!-- Sidebar Navigation -->
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-icon">
+          <i class="fa-solid fa-wand-magic-sparkles"></i>
+        </div>
+        <div class="brand-text">
+          <h2>ResumeScreener<span>.ai</span></h2>
+          <p>Smart AI Talent Acquisition</p>
+        </div>
+      </div>
+
+      <nav class="nav-menu">
+        <button class="nav-item active" data-tab="studio">
+          <i class="fa-solid fa-sliders"></i>
+          <span>Screening Studio</span>
+        </button>
+        <button class="nav-item" data-tab="leaderboard">
+          <i class="fa-solid fa-trophy"></i>
+          <span>Shortlist Leaderboard</span>
+        </button>
+        <button class="nav-item" data-tab="database">
+          <i class="fa-solid fa-folder-open"></i>
+          <span>Parsed Resumes</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="llm-status-card" id="llmStatusCard">
+          <div class="status-indicator online"></div>
+          <div class="status-info">
+            <span class="status-title">LLM Match Engine</span>
+            <span class="status-model" id="activeModelLabel">Local Semantic Engine</span>
+          </div>
+        </div>
+        <button class="btn-settings" id="openSettingsBtn">
+          <i class="fa-solid fa-gear"></i> Settings & API Key
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <main class="main-content">
+      <!-- Top Header -->
+      <header class="top-header">
+        <div class="header-title">
+          <h1 id="pageTitle">Screening Studio</h1>
+          <p id="pageSubtitle">Upload resumes, define job descriptions, and generate LLM match scores with detailed justification.</p>
+        </div>
+
+        <div class="header-actions">
+          <button class="btn btn-secondary" id="btnQuickSample">
+            <i class="fa-solid fa-vial"></i> Load Sample Data
+          </button>
+        </div>
+      </header>
+
+      <!-- TAB 1: SCREENING STUDIO -->
+      <section class="tab-pane active" id="pane-studio">
+        <div class="grid-2col">
+          <!-- Step 1: Job Description -->
+          <div class="card">
+            <div class="card-header">
+              <div class="step-badge">1</div>
+              <h3>Job Description & Requirements</h3>
+            </div>
+            
+            <div class="preset-selector">
+              <label for="templateSelect">Load Job Template:</label>
+              <select id="templateSelect" class="form-control">
+                <option value="">-- Custom Job Description --</option>
+                <option value="fullstack">Senior Full Stack Engineer (React/Node.js)</option>
+                <option value="backend">Senior Backend Engineer (Java / Spring Boot)</option>
+                <option value="aiml">AI / ML Engineer (Python, LLM, PyTorch)</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="jobTitle">Job Title</label>
+              <input type="text" id="jobTitle" class="form-control" placeholder="e.g. Senior Software Engineer">
+            </div>
+
+            <div class="form-group">
+              <label for="jobDescription">Job Description Details & Required Skills</label>
+              <textarea id="jobDescription" class="form-control" rows="8" placeholder="Paste full job description including key responsibilities, required skills, and experience guidelines..."></textarea>
+            </div>
+
+            <button class="btn btn-secondary btn-sm" id="btnSaveJob">
+              <i class="fa-solid fa-bookmark"></i> Save Job Description
+            </button>
+          </div>
+
+          <!-- Step 2: Resume Upload & Batch Evaluate -->
+          <div class="card">
+            <div class="card-header">
+              <div class="step-badge">2</div>
+              <h3>Upload PDF / Text Resumes</h3>
+            </div>
+
+            <div class="upload-zone" id="dropZone">
+              <i class="fa-solid fa-cloud-arrow-up upload-icon"></i>
+              <h4>Drag & Drop Resume PDF/TXT files here</h4>
+              <p>Supports <code>.pdf</code> and <code>.txt</code> files (Multiple uploads allowed)</p>
+              <input type="file" id="resumeFileInput" multiple accept=".pdf,.txt" style="display: none;">
+              <button class="btn btn-outline" id="browseFilesBtn">Browse Files</button>
+            </div>
+
+            <!-- Uploaded Files List -->
+            <div class="uploaded-files-container" id="uploadedFilesContainer" style="display: none;">
+              <h4>Uploaded Files (<span id="fileCount">0</span>)</h4>
+              <ul class="file-list" id="fileList"></ul>
+            </div>
+
+            <!-- Primary Screening Action CTA -->
+            <div class="cta-box">
+              <button class="btn btn-primary btn-block btn-lg" id="btnRunScreening">
+                <i class="fa-solid fa-wand-magic-sparkles"></i> Compute LLM Match Scores
+              </button>
+              <p class="cta-note"><i class="fa-solid fa-circle-info"></i> Evaluates semantic fit, skills coverage, and generates 1–10 candidate score with justification.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: SHORTLIST LEADERBOARD -->
+      <section class="tab-pane" id="pane-leaderboard">
+        <!-- Filter & Stats Bar -->
+        <div class="stats-grid">
+          <div class="stat-card">
+            <div class="stat-icon purple"><i class="fa-solid fa-users"></i></div>
+            <div class="stat-body">
+              <span class="stat-number" id="statTotalEvaluated">0</span>
+              <span class="stat-label">Total Candidates Evaluated</span>
+            </div>
+          </div>
+
+          <div class="stat-card">
+            <div class="stat-icon green"><i class="fa-solid fa-user-check"></i></div>
+            <div class="stat-body">
+              <span class="stat-number" id="statShortlisted">0</span>
+              <span class="stat-label">Shortlisted Candidates (Score &ge; 7.5)</span>
+            </div>
+          </div>
+
+          <div class="stat-card">
+            <div class="stat-icon blue"><i class="fa-solid fa-chart-line"></i></div>
+            <div class="stat-body">
+              <span class="stat-number" id="statAvgScore">0.0</span>
+              <span class="stat-label">Average Match Score</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="filter-card">
+          <div class="filter-group">
+            <label><i class="fa-solid fa-filter"></i> Filter Status:</label>
+            <select id="filterStatus" class="form-control form-control-sm">
+              <option value="">All Candidates</option>
+              <option value="Shortlisted">Shortlisted Only</option>
+              <option value="Under Review">Under Review</option>
+              <option value="Not Fit">Not Fit</option>
+            </select>
+          </div>
+
+          <div class="filter-group">
+            <label>Min Match Score (&ge; <span id="minScoreVal">0.0</span>):</label>
+            <input type="range" id="filterMinScore" min="0" max="10" step="0.5" value="0">
+          </div>
+        </div>
+
+        <!-- Leaderboard Candidates Table -->
+        <div class="card">
+          <div class="table-responsive">
+            <table class="leaderboard-table">
+              <thead>
+                <tr>
+                  <th>Rank</th>
+                  <th>Candidate Name</th>
+                  <th>Match Score (1–10)</th>
+                  <th>Status</th>
+                  <th>Experience & Skills</th>
+                  <th>LLM Justification Snippet</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="leaderboardTbody">
+                <tr>
+                  <td colspan="7" class="text-center empty-msg">No candidate evaluations generated yet. Go to <a href="#" class="switch-tab-link" data-tab="studio">Screening Studio</a> to evaluate resumes.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: PARSED RESUMES DATABASE -->
+      <section class="tab-pane" id="pane-database">
+        <div class="card">
+          <div class="card-header flex-between">
+            <h3><i class="fa-solid fa-database"></i> Stored Candidate Resume Repository</h3>
+            <input type="text" id="dbSearchInput" class="form-control form-control-sm" placeholder="Search candidate name or skill..." style="width: 250px;">
+          </div>
+          <div class="table-responsive">
+            <table class="leaderboard-table">
+              <thead>
+                <tr>
+                  <th>Candidate Name</th>
+                  <th>Contact Info</th>
+                  <th>Extracted Skills</th>
+                  <th>Experience</th>
+                  <th>Education</th>
+                  <th>Uploaded Date</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="databaseTbody">
+                <tr>
+                  <td colspan="7" class="text-center empty-msg">No parsed resumes stored in database.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- CANDIDATE DETAIL & LLM EVALUATION MODAL -->
+  <div class="modal-backdrop" id="candidateModal">
+    <div class="modal-content modal-lg">
+      <div class="modal-header">
+        <div class="modal-title">
+          <h2 id="modalCandidateName">Candidate Name</h2>
+          <span class="badge" id="modalFitBadge">Shortlisted</span>
+        </div>
+        <button class="modal-close" id="closeModalBtn">&times;</button>
+      </div>
+
+      <div class="modal-body">
+        <div class="grid-2col gap-md">
+          <!-- Left Column: LLM Evaluation Breakdown -->
+          <div class="eval-breakdown-card">
+            <div class="score-hero-box">
+              <div class="score-circle" id="modalScoreCircle">
+                <span class="score-val" id="modalMatchScore">8.5</span>
+                <span class="score-max">/ 10</span>
+              </div>
+              <div class="score-summary">
+                <h4 id="modalJobTitle">Target Role</h4>
+                <p>Evaluator Engine: <code id="modalEvaluatorType">Google Gemini 1.5</code></p>
+              </div>
+            </div>
+
+            <div class="section-box">
+              <h4><i class="fa-solid fa-align-left"></i> LLM Match Justification</h4>
+              <p class="justification-text" id="modalJustification">Candidate shows exceptional alignment with the job description requirements...</p>
+            </div>
+
+            <div class="section-box">
+              <h4><i class="fa-solid fa-circle-check text-green"></i> Key Strengths</h4>
+              <ul class="bullet-list green-bullets" id="modalStrengths"></ul>
+            </div>
+
+            <div class="section-box">
+              <h4><i class="fa-solid fa-triangle-exclamation text-amber"></i> Skill Gaps & Areas to Clarify</h4>
+              <ul class="bullet-list amber-bullets" id="modalGaps"></ul>
+            </div>
+          </div>
+
+          <!-- Right Column: Extracted Candidate Profile -->
+          <div class="profile-details-card">
+            <h3><i class="fa-solid fa-id-card"></i> Extracted Candidate Profile</h3>
+            
+            <div class="meta-item">
+              <i class="fa-solid fa-envelope"></i>
+              <span id="modalEmail">candidate@example.com</span>
+            </div>
+            <div class="meta-item">
+              <i class="fa-solid fa-phone"></i>
+              <span id="modalPhone">+1 234 567 8900</span>
+            </div>
+            <div class="meta-item">
+              <i class="fa-solid fa-briefcase"></i>
+              <span>Experience: <strong id="modalExpYears">4.5</strong> Years</span>
+            </div>
+
+            <div class="section-box mt-sm">
+              <h4>Extracted Skills Taxonomy</h4>
+              <div class="skills-wrap" id="modalSkillsWrap"></div>
+            </div>
+
+            <div class="section-box mt-sm">
+              <h4>Education Details</h4>
+              <ul class="bullet-list" id="modalEducationList"></ul>
+            </div>
+
+            <div class="section-box mt-sm">
+              <h4>Raw Parsed Text Preview</h4>
+              <pre class="raw-text-preview" id="modalRawText">Raw resume text...</pre>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- SETTINGS & API KEY MODAL -->
+  <div class="modal-backdrop" id="settingsModal">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2><i class="fa-solid fa-gear"></i> System & LLM Settings</h2>
+        <button class="modal-close" id="closeSettingsBtn">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label for="geminiApiKeyInput">Google Gemini API Key (Optional)</label>
+          <input type="password" id="geminiApiKeyInput" class="form-control" placeholder="AIzaSy...">
+          <small class="form-text">Leave blank to use the built-in offline Local Semantic Evaluator engine.</small>
+        </div>
+
+        <div class="form-group mt-md">
+          <label>Prompt Engineering Specification (PDF Prompt Template)</label>
+          <pre class="prompt-preview-box">
+"Compare the following resume with this job description and rate fit on 1–10 with justification."
+
+Target JSON Schema Response:
+{
+  "matchScore": 8.5,
+  "fitStatus": "Shortlisted",
+  "justification": "Detailed explanation...",
+  "keyStrengths": ["..."],
+  "skillGaps": ["..."]
+}</pre>
+        </div>
+
+        <button class="btn btn-primary btn-block mt-md" id="saveApiKeyBtn">
+          Save Settings
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/app.js"></script>
+</body>
+</html>

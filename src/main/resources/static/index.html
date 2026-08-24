@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Document Summary Assistant</title>
+
+    <!-- Google Fonts Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+
+    <!-- Toast Notification Container -->
+    <div id="toast-container" class="toast-container"></div>
+
+    <div class="app-layout">
+        <!-- Sidebar Navigation -->
+        <aside class="sidebar">
+            <div class="brand">
+                <div class="brand-icon"><i class="fa-solid fa-file-lines"></i></div>
+                <div class="brand-text">
+                    <span class="brand-name">DocSummary</span>
+                </div>
+            </div>
+
+            <nav class="sidebar-nav">
+                <a href="#" class="nav-item active" data-view="upload-view" onclick="switchView('upload-view')">
+                    <i class="fa-solid fa-cloud-arrow-up"></i>
+                    <span>Upload Document</span>
+                </a>
+                <a href="#" class="nav-item" data-view="text-view" onclick="switchView('text-view')">
+                    <i class="fa-solid fa-pen-to-square"></i>
+                    <span>Paste Text Content</span>
+                </a>
+                <a href="#" class="nav-item" data-view="history-view" onclick="switchView('history-view')">
+                    <i class="fa-solid fa-folder-open"></i>
+                    <span>Saved Document Summaries</span>
+                </a>
+            </nav>
+        </aside>
+
+        <!-- Main Content Area -->
+        <main class="main-content">
+            <!-- Header Topbar -->
+            <header class="topbar">
+                <div class="header-titles">
+                    <h1>Document Summary Assistant</h1>
+                    <p>Upload a document or paste text to generate smart summaries instantly.</p>
+                </div>
+            </header>
+
+            <div class="content-container">
+
+                <!-- MAIN NAVIGATION TABS -->
+                <div class="main-tabs-bar">
+                    <button class="main-tab-btn active" data-view="upload-view" onclick="switchView('upload-view')">
+                        <i class="fa-solid fa-cloud-arrow-up"></i> Upload Document
+                    </button>
+                    <button class="main-tab-btn" data-view="text-view" onclick="switchView('text-view')">
+                        <i class="fa-solid fa-pen-to-square"></i> Paste Text Content
+                    </button>
+                    <button class="main-tab-btn" data-view="history-view" onclick="switchView('history-view')">
+                        <i class="fa-solid fa-folder-open"></i> Saved Document Summaries
+                    </button>
+                </div>
+
+                <!-- FRAME SECTION 1: UPLOAD DOCUMENT -->
+                <section id="upload-view" class="view-section active">
+                    <div class="card frame-card">
+                        <div class="card-header">
+                            <h2><i class="fa-solid fa-file-arrow-up text-primary"></i> Upload Document</h2>
+                            <p>Upload a PDF or image file (PNG, JPG, WEBP) to generate a summary.</p>
+                        </div>
+
+                        <!-- Drag & Drop Zone -->
+                        <div id="drop-zone" class="drop-zone" onclick="triggerFileSelect()" ondragover="handleDragOver(event)" ondragleave="handleDragLeave(event)" ondrop="handleFileDrop(event)">
+                            <input type="file" id="file-input" class="hidden" accept=".pdf,.png,.jpg,.jpeg,.webp,.bmp" onchange="handleFileSelected(event)">
+                            
+                            <div class="drop-zone-content">
+                                <div class="upload-icon-circle">
+                                    <i class="fa-solid fa-cloud-arrow-up"></i>
+                                </div>
+                                <h3>Drag &amp; drop file here, or <span class="highlight">browse</span></h3>
+                                <p class="file-hint">Supported formats: PDF, PNG, JPG, WEBP</p>
+                            </div>
+
+                            <div id="file-preview-box" class="file-preview-box hidden">
+                                <i id="preview-file-icon" class="fa-solid fa-file-pdf preview-icon"></i>
+                                <div class="file-details">
+                                    <span id="preview-filename" class="preview-name">document.pdf</span>
+                                    <span id="preview-filesize" class="preview-size">1.2 MB</span>
+                                </div>
+                                <button type="button" class="remove-file-btn" onclick="clearSelectedFile(event)" title="Remove file">
+                                    <i class="fa-solid fa-xmark"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Controls Bar -->
+                        <div class="upload-controls">
+                            <div class="control-group">
+                                <label><i class="fa-solid fa-sliders"></i> Summary Length:</label>
+                                <div class="pill-group" id="upload-length-pills">
+                                    <button type="button" class="pill-btn" data-length="SHORT" onclick="selectLength('SHORT', 'upload')">Short</button>
+                                    <button type="button" class="pill-btn active" data-length="MEDIUM" onclick="selectLength('MEDIUM', 'upload')">Medium</button>
+                                    <button type="button" class="pill-btn" data-length="LONG" onclick="selectLength('LONG', 'upload')">Long</button>
+                                </div>
+                            </div>
+
+                            <button id="upload-submit-btn" type="button" class="btn btn-primary" onclick="processDocumentUpload()">
+                                <span><i class="fa-solid fa-wand-magic-sparkles"></i> Generate Summary</span>
+                            </button>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- FRAME SECTION 2: PASTE TEXT CONTENT -->
+                <section id="text-view" class="view-section hidden">
+                    <div class="card frame-card">
+                        <div class="card-header">
+                            <h2><i class="fa-solid fa-align-left text-primary"></i> Paste Text Content</h2>
+                            <p>Paste your text content below to generate a summary and key points.</p>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="text-doc-title">Document Title</label>
+                            <input type="text" id="text-doc-title" placeholder="Enter document title..." value="My Document Note">
+                        </div>
+
+                        <div class="form-group">
+                            <label for="raw-text-input">Text Content</label>
+                            <textarea id="raw-text-input" rows="5" placeholder="Paste text content here..."></textarea>
+                        </div>
+
+                        <div class="upload-controls">
+                            <div class="control-group">
+                                <label><i class="fa-solid fa-sliders"></i> Summary Length:</label>
+                                <div class="pill-group" id="text-length-pills">
+                                    <button type="button" class="pill-btn" data-length="SHORT" onclick="selectLength('SHORT', 'text')">Short</button>
+                                    <button type="button" class="pill-btn active" data-length="MEDIUM" onclick="selectLength('MEDIUM', 'text')">Medium</button>
+                                    <button type="button" class="pill-btn" data-length="LONG" onclick="selectLength('LONG', 'text')">Long</button>
+                                </div>
+                            </div>
+
+                            <button id="text-submit-btn" type="button" class="btn btn-primary" onclick="processRawTextSubmit()">
+                                <span><i class="fa-solid fa-wand-magic-sparkles"></i> Summarize Text</span>
+                            </button>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- FRAME SECTION 3: SAVED DOCUMENT SUMMARIES -->
+                <section id="history-view" class="view-section hidden">
+                    <div class="card frame-card">
+                        <div class="card-header flex-header">
+                            <div>
+                                <h2><i class="fa-solid fa-folder-open text-primary"></i> Saved Document Summaries</h2>
+                                <p>View and manage all saved document summaries.</p>
+                            </div>
+                        </div>
+
+                        <div class="table-responsive-box">
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>ID</th>
+                                        <th>Filename</th>
+                                        <th>Format</th>
+                                        <th>Size</th>
+                                        <th>Date</th>
+                                        <th class="text-right">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="history-tbody">
+                                    <!-- Rendered dynamically -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- LOADING CARD -->
+                <div id="loading-card" class="card loading-card hidden">
+                    <div class="spinner-container">
+                        <div class="pulse-spinner"></div>
+                    </div>
+                    <h3 id="loading-status-text">Generating Summary...</h3>
+                    <p>Processing your document text...</p>
+                </div>
+
+                <!-- RESULTS CARD -->
+                <section id="results-section" class="results-section hidden">
+                    <div class="card result-card">
+                        <!-- Result Header -->
+                        <div class="result-header">
+                            <div class="result-title-area">
+                                <div class="file-badge" id="res-file-type">PDF</div>
+                                <div>
+                                    <h2 id="res-filename">document.pdf</h2>
+                                    <span class="res-timestamp" id="res-upload-time">Just Now</span>
+                                </div>
+                            </div>
+
+                            <div class="metrics-row">
+                                <div class="metric-pill">
+                                    <span class="metric-val" id="res-words">0</span>
+                                    <span class="metric-lbl">Words</span>
+                                </div>
+                                <div class="metric-pill">
+                                    <span class="metric-val" id="res-sentences">0</span>
+                                    <span class="metric-lbl">Sentences</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Tabs -->
+                        <div class="result-tabs">
+                            <button class="tab-btn active" onclick="switchResultTab('summary-tab')"><i class="fa-solid fa-list-ol"></i> Smart Summary</button>
+                            <button class="tab-btn" onclick="switchResultTab('keypoints-tab')"><i class="fa-solid fa-list-check"></i> Key Points</button>
+                            <button class="tab-btn" onclick="switchResultTab('suggestions-tab')"><i class="fa-solid fa-lightbulb"></i> Improvement Suggestions</button>
+                            <button class="tab-btn" onclick="switchResultTab('rawtext-tab')"><i class="fa-solid fa-file-lines"></i> Full Text</button>
+                        </div>
+
+                        <!-- Result Content Panes -->
+                        <div class="result-panes">
+                            <div id="summary-tab" class="result-pane active">
+                                <div class="pane-action-bar">
+                                    <div class="length-toggle">
+                                        <button class="sub-pill-btn" onclick="toggleResultSummaryLength('SHORT')">Short</button>
+                                        <button class="sub-pill-btn active" onclick="toggleResultSummaryLength('MEDIUM')">Medium</button>
+                                        <button class="sub-pill-btn" onclick="toggleResultSummaryLength('LONG')">Long</button>
+                                    </div>
+                                    <button class="btn btn-sm btn-secondary" onclick="copyActiveSummary()"><i class="fa-solid fa-copy"></i> Copy</button>
+                                </div>
+                                <div class="summary-text-box" id="res-summary-content"></div>
+                            </div>
+
+                            <div id="keypoints-tab" class="result-pane hidden">
+                                <div class="pane-action-bar">
+                                    <span class="pane-subtitle"><i class="fa-solid fa-star text-warning"></i> Key Points &amp; Main Ideas</span>
+                                    <button class="btn btn-sm btn-secondary" onclick="copyContent('res-keypoints-content')"><i class="fa-solid fa-copy"></i> Copy</button>
+                                </div>
+                                <div class="keypoints-box" id="res-keypoints-content"></div>
+                            </div>
+
+                            <div id="suggestions-tab" class="result-pane hidden">
+                                <div class="pane-action-bar">
+                                    <span class="pane-subtitle"><i class="fa-solid fa-lightbulb text-success"></i> Improvement Suggestions</span>
+                                </div>
+                                <div class="suggestions-box" id="res-suggestions-content"></div>
+                            </div>
+
+                            <div id="rawtext-tab" class="result-pane hidden">
+                                <div class="pane-action-bar">
+                                    <span class="pane-subtitle"><i class="fa-solid fa-file-lines text-info"></i> Full Extracted Text</span>
+                                    <button class="btn btn-sm btn-secondary" onclick="copyContent('res-rawtext-content')"><i class="fa-solid fa-copy"></i> Copy</button>
+                                </div>
+                                <div class="rawtext-box" id="res-rawtext-content"></div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+            </div>
+        </main>
+    </div>
+
+    <!-- Application JavaScript Bundle -->
+    <script src="js/app.js"></script>
+</body>
+</html>
